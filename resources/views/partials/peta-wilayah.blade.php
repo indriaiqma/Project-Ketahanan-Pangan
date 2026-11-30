@@ -1,7 +1,12 @@
 {{--
     Peta interaktif 9 kecamatan Malang Selatan (landing page).
     Bentuk kecamatan: resources/data/peta-malang-selatan.json (SVG, tanpa library peta).
-    Data: RingkasanBidang::peta(). Interaksi: resources/js/peta.js.
+    Data: RingkasanBidang::peta(). Interaksi & tata letak label: resources/js/peta.js.
+
+    Tampilan 3D memakai CSS 3D (perspective + rotateX): permukaan peta dan beberapa
+    lapisan dinding ditumpuk di sumbu Z sehingga peta tampak seperti lempeng tebal.
+    Kecamatan terpilih diangkat sebagai balok tersendiri. Label berupa HTML (tetap
+    tegak & tajam) yang posisinya dihitung dari titik jangkar di dalam peta.
 --}}
 @if (! empty($peta['kecamatan']))
     @php
@@ -9,6 +14,9 @@
         $totalPenduduk = $kec->sum(fn ($k) => $k['profil']['penduduk'] ?? 0);
         $totalDesa = $kec->sum(fn ($k) => $k['profil']['desa'] ?? 0);
         $totalLuas = $kec->sum(fn ($k) => $k['profil']['luas'] ?? 0);
+        $viewBox = $peta['viewBox'];
+        $lapisDinding = 12;   // jumlah lapisan dinding lempeng peta
+        $lapisAngkat = 8;     // jumlah lapisan dinding kecamatan terangkat
     @endphp
 
     <div class="section-title" id="peta">
@@ -30,93 +38,76 @@
     </div>
 
     <section class="card peta-wrap" data-peta>
-        <div class="peta-kanvas">
-            <div class="peta-info-atas">
-                <span><i class="bi bi-geo-alt-fill"></i> Kabupaten Malang, Jawa Timur</span>
-                <span class="peta-kompas" aria-hidden="true"><i class="bi bi-arrow-up"></i>U</span>
+        <div class="peta-panggung" data-peta-panggung>
+            <div class="peta-atas-info">
+                <span class="peta-lokasi"><i class="bi bi-geo-alt-fill"></i> Kabupaten Malang · Jawa Timur</span>
+                <span class="peta-kompas" aria-hidden="true"><i class="bi bi-caret-up-fill"></i><b>U</b></span>
             </div>
 
-            @php
-                // Ruang tambahan untuk dinding 3D & bayangan di bawah peta, serta label di atas
-                [$vx, $vy, $vw, $vh] = array_map('floatval', explode(' ', $peta['viewBox']));
-                $tebal = 22;   // tebal dinding 3D (satuan viewBox)
-            @endphp
-            <svg viewBox="{{ $vx }} {{ $vy - 40 }} {{ $vw }} {{ $vh + 40 + $tebal + 30 }}" class="peta-svg" role="group" aria-label="Peta {{ $kec->count() }} kecamatan Malang Selatan">
-                <defs>
-                    {{-- Bentuk dasar seluruh kecamatan, dipakai ulang untuk dinding, tekstur, dan garis --}}
-                    <g id="peta-siluet">
-                        @foreach ($kec as $k)
-                            <path d="{{ $k['path'] }}" fill-rule="evenodd"/>
-                        @endforeach
-                    </g>
-                    <mask id="peta-topeng" maskUnits="userSpaceOnUse"><use href="#peta-siluet" fill="#fff"/></mask>
-                    <linearGradient id="peta-dinding" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0" stop-color="#1f4d3c"/>
-                        <stop offset="1" stop-color="#0a2219"/>
-                    </linearGradient>
-                    <pattern id="peta-kosong" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                        <rect width="10" height="10" fill="#43574d"/>
-                        <line x1="0" y1="0" x2="0" y2="10" stroke="#53695e" stroke-width="4"/>
-                    </pattern>
-                    {{-- Tekstur relief (kesan citra satelit) dari derau + pencahayaan --}}
-                    <filter id="peta-relief" x="0" y="0" width="100%" height="100%">
-                        <feTurbulence type="fractalNoise" baseFrequency=".011" numOctaves="5" seed="7" result="derau"/>
-                        <feDiffuseLighting in="derau" surfaceScale="4.5" lighting-color="#ffffff" result="cahaya">
-                            <feDistantLight azimuth="225" elevation="38"/>
-                        </feDiffuseLighting>
-                    </filter>
-                    <filter id="peta-pendar" x="-10%" y="-10%" width="120%" height="120%">
-                        <feGaussianBlur stdDeviation="2.6" result="kabur"/>
-                        <feMerge><feMergeNode in="kabur"/><feMergeNode in="SourceGraphic"/></feMerge>
-                    </filter>
-                    <filter id="peta-bayang-lantai" x="-20%" y="-50%" width="140%" height="200%">
-                        <feGaussianBlur stdDeviation="16"/>
-                    </filter>
-                </defs>
+            <div class="peta-ruang">
+                <div class="peta-3d" data-peta-3d>
+                    <div class="peta-lantai" aria-hidden="true"></div>
 
-                {{-- Bayangan di "lantai" --}}
-                <use href="#peta-siluet" class="peta-lantai" transform="translate(10 {{ $tebal + 18 }})" filter="url(#peta-bayang-lantai)"/>
-                <text x="190" y="{{ $vh + 8 }}" class="peta-laut" aria-hidden="true">Samudra Hindia</text>
-
-                {{-- Dinding 3D: siluet ditumpuk bergeser ke bawah --}}
-                <g class="peta-ekstrusi" aria-hidden="true">
-                    @for ($i = $tebal; $i >= 2; $i -= 2)
-                        <use href="#peta-siluet" y="{{ $i }}" fill="url(#peta-dinding)"/>
+                    {{-- Dinding lempeng: siluet yang sama ditumpuk makin dalam di sumbu Z --}}
+                    @for ($i = $lapisDinding; $i >= 1; $i--)
+                        <svg class="peta-lapis" viewBox="{{ $viewBox }}" style="--z: {{ -$i * 2 }}px; --gelap: {{ round($i / $lapisDinding, 2) }}" aria-hidden="true">
+                            <use href="#peta-siluet"/>
+                        </svg>
                     @endfor
-                    <use href="#peta-siluet" y="{{ $tebal }}" fill="none" class="peta-tepi-bawah"/>
-                </g>
 
-                {{-- Permukaan: warna indikator per kecamatan (diatur peta.js) --}}
-                <g class="peta-area">
-                    @foreach ($kec as $k)
-                        <path d="{{ $k['path'] }}" class="peta-kec" data-id="{{ $k['id'] }}" fill-rule="evenodd"
-                              tabindex="0" role="button" aria-label="Kecamatan {{ $k['nama'] }}"></path>
-                    @endforeach
-                </g>
-
-                {{-- Tekstur relief di atas warna, lalu garis batas yang menyala --}}
-                <g mask="url(#peta-topeng)" class="peta-tekstur" aria-hidden="true">
-                    <rect x="{{ $vx }}" y="{{ $vy }}" width="{{ $vw }}" height="{{ $vh }}" filter="url(#peta-relief)"/>
-                </g>
-                <use href="#peta-siluet" class="peta-batas" filter="url(#peta-pendar)" aria-hidden="true"/>
-                <path class="peta-sorot" d="" filter="url(#peta-pendar)" aria-hidden="true"/>
-
-                {{-- Penanda & label kapsul --}}
-                <g class="peta-pin-grup" aria-hidden="true">
-                    @foreach ($kec as $k)
-                        <g class="peta-pin" data-label="{{ $k['id'] }}" transform="translate({{ $k['label'][0] }} {{ $k['label'][1] }})">
-                            <line class="pin-garis" x1="0" y1="-6" x2="0" y2="-24"/>
-                            <circle class="pin-denyut" r="7"/>
-                            <circle class="pin-titik" r="5"/>
-                            <g class="pin-pil" transform="translate(0 -44)">
-                                <rect class="pil-bg" y="-17" height="34" rx="17"/>
-                                <circle class="pil-dot" r="4.5"/>
-                                <text class="pil-teks" y="1">{{ \Illuminate\Support\Str::upper($k['nama']) }}</text>
+                    {{-- Permukaan peta (interaktif) --}}
+                    <svg class="peta-svg" viewBox="{{ $viewBox }}" role="group" aria-label="Peta {{ $kec->count() }} kecamatan Malang Selatan">
+                        <defs>
+                            <g id="peta-siluet">
+                                @foreach ($kec as $k)
+                                    <path d="{{ $k['path'] }}" fill-rule="evenodd"/>
+                                @endforeach
                             </g>
+                            <linearGradient id="peta-kilau" x1="0" y1="0" x2="0.35" y2="1">
+                                <stop offset="0" stop-color="#ffffff" stop-opacity=".22"/>
+                                <stop offset=".55" stop-color="#ffffff" stop-opacity="0"/>
+                                <stop offset="1" stop-color="#000000" stop-opacity=".18"/>
+                            </linearGradient>
+                            <pattern id="peta-kosong" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                                <rect width="9" height="9" fill="#1d3a31"/>
+                                <line x1="0" y1="0" x2="0" y2="9" stroke="#284b40" stroke-width="3.5"/>
+                            </pattern>
+                        </defs>
+                        <g class="peta-area">
+                            @foreach ($kec as $k)
+                                <path d="{{ $k['path'] }}" class="peta-kec" data-id="{{ $k['id'] }}" fill-rule="evenodd"
+                                      tabindex="0" role="button" aria-label="Kecamatan {{ $k['nama'] }}"></path>
+                            @endforeach
                         </g>
-                    @endforeach
-                </g>
-            </svg>
+                        <use href="#peta-siluet" class="peta-kilau" fill="url(#peta-kilau)" aria-hidden="true"/>
+                        <use href="#peta-siluet" class="peta-batas" aria-hidden="true"/>
+                        <g aria-hidden="true">
+                            @foreach ($kec as $k)
+                                <circle class="peta-jangkar" data-jangkar="{{ $k['id'] }}" cx="{{ $k['label'][0] }}" cy="{{ $k['label'][1] }}" r="2"/>
+                            @endforeach
+                        </g>
+                    </svg>
+
+                    {{-- Kecamatan terpilih: balok yang terangkat (bentuk diisi peta.js) --}}
+                    @for ($i = 1; $i <= $lapisAngkat; $i++)
+                        <svg class="peta-angkat peta-angkat-dinding" viewBox="{{ $viewBox }}" style="--z: {{ $i * 2 }}px" aria-hidden="true"><path d=""/></svg>
+                    @endfor
+                    <svg class="peta-angkat peta-angkat-atas" viewBox="{{ $viewBox }}" style="--z: {{ ($lapisAngkat + 1) * 2 }}px" aria-hidden="true">
+                        <path d="" class="angkat-isi"/>
+                        <path d="" class="angkat-kilau" fill="url(#peta-kilau)"/>
+                        <path d="" class="angkat-garis"/>
+                    </svg>
+                </div>
+            </div>
+
+            {{-- Label kecamatan (HTML), diposisikan peta.js di atas titik jangkar --}}
+            <div class="peta-label-lapis" aria-hidden="true">
+                @foreach ($kec as $k)
+                    <button type="button" class="peta-pil" data-pil="{{ $k['id'] }}" tabindex="-1">
+                        <span class="pil-dot"></span>{{ $k['nama'] }}
+                    </button>
+                @endforeach
+            </div>
 
             <div class="peta-tooltip" data-peta-tooltip hidden></div>
             <div class="peta-legenda" data-peta-legenda></div>
