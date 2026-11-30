@@ -9,7 +9,6 @@
 
 @php
     $user = auth()->user();
-    $warnaBidang = ['#4ade80', '#38bdf8', '#facc15', '#a78bfa', '#fb923c', '#f472b6'];
     $kecamatanTerdata = $wilayah->where('jumlah', '>', 0)->count();
     $maksWilayah = max(1, $wilayah->max('jumlah'));
 @endphp
@@ -49,35 +48,9 @@
             </div>
         </div>
 
-        <div class="hero-visual" aria-hidden="true">
-            <div class="glass-card main float">
-                <div class="gc-head">
-                    <span class="gc-ico"><i class="bi bi-clipboard-data-fill"></i></span>
-                    <div>
-                        <small>Kelengkapan data per bidang</small>
-                        <b>{{ $total['terisi'] }}<em> / {{ $total['modul'] }} modul terisi</em></b>
-                    </div>
-                </div>
-                <ul class="gc-bars wide">
-                    @foreach ($bidang as $i => $r)
-                        @php($pct = $r['jumlah_modul'] ? $r['modul_terisi'] / $r['jumlah_modul'] * 100 : 0)
-                        <li>
-                            <span>{{ \Illuminate\Support\Str::after($r['bidang']['nama'], 'Bidang ') }}</span>
-                            <span class="bar"><i style="--w: {{ round($pct, 1) }}%; --c: {{ $warnaBidang[$i % count($warnaBidang)] }}"></i></span>
-                            <em>{{ round($pct) }}%</em>
-                        </li>
-                    @endforeach
-                </ul>
-            </div>
-
-            <div class="glass-card mini m1 float-slow">
-                <span class="gc-ico sm"><i class="bi bi-database-fill-check"></i></span>
-                <div><b>{{ angka($total['data'], 0) }} data</b><small>dari seluruh bidang</small></div>
-            </div>
-            <div class="glass-card mini m2 float-slower">
-                <span class="gc-ico sm warn"><i class="bi bi-geo-alt-fill"></i></span>
-                <div><b>{{ $kecamatanTerdata }} / {{ $wilayah->count() }} kecamatan</b><small>sudah melapor data</small></div>
-            </div>
+        {{-- Peta interaktif 3D kecamatan Malang Selatan --}}
+        <div class="hero-visual hero-peta">
+            @include('partials.peta-wilayah')
         </div>
     </div>
 
@@ -135,9 +108,6 @@
         @endforeach
     </section>
 @endif
-
-{{-- ===== Peta interaktif kecamatan ===== --}}
-@include('partials.peta-wilayah')
 
 {{-- ===== Bidang ===== --}}
 <div class="section-title" id="data-bidang">

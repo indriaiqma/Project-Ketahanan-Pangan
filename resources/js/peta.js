@@ -8,7 +8,7 @@
    ========================================================================= */
 
 // Gradasi hijau zamrud -> mint: makin terang = nilai makin tinggi (tampil di panggung gelap)
-const WARNA = ['#1b5e4a', '#1f7a5c', '#24986f', '#3fbf8a', '#86efc0'];
+const WARNA = ['#1f6e52', '#24875f', '#2fa572', '#52c78f', '#a7f3c9'];
 const KOSONG = 'url(#peta-kosong)';
 const nf = (n, dec = 0) => new Intl.NumberFormat('id-ID', { minimumFractionDigits: dec, maximumFractionDigits: dec }).format(n);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -157,16 +157,15 @@ export function initPeta() {
         panel.innerHTML = `
             <div class="pp-kepala">
                 <div>
-                    <span class="kicker">Kecamatan</span>
+                    <span class="pp-kicker">Kecamatan · ${esc(k.kode)}</span>
                     <h3>${esc(k.nama)}</h3>
-                    <small>Kode wilayah ${esc(k.kode)} · Kabupaten Malang</small>
                 </div>
                 <button type="button" class="pp-tutup" data-tutup aria-label="Tutup data kecamatan"><i class="bi bi-x-lg"></i></button>
             </div>
             <div class="pp-profil">
                 ${tile('Penduduk', pr.penduduk, 'jiwa')}
-                ${tile('Desa/Kelurahan', pr.desa, 'wilayah')}
-                ${tile('Luas', pr.luas, 'km²', 2)}
+                ${tile('Desa/Kel.', pr.desa, 'wilayah')}
+                ${tile('Luas', pr.luas, 'km²', 1)}
                 ${tile('Kepadatan', pr.kepadatan, 'jiwa/km²')}
             </div>
             ${k.rekap.length || k.daftar.length
@@ -187,7 +186,7 @@ export function initPeta() {
         angkatIsi.style.fill = p.style.fill;
         akar.classList.add('ada-pilihan');
         renderPanel(k);
-        if (gulir && window.matchMedia('(max-width: 900px)').matches) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (gulir && window.matchMedia('(max-width: 900px)').matches) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     function tutup() {
