@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Cache;
  */
 class RingkasanBidang
 {
-    public const CACHE_KEY = 'publik.ringkasan.v2';
+    public const CACHE_KEY = 'publik.ringkasan.v3';
 
     /* ==================================================================
      | Data mentah (di-cache)
@@ -49,6 +49,7 @@ class RingkasanBidang
         $sorotan = [];
         $pembaruan = collect();
         $perWilayah = [];
+        $peta = [];   // data per kecamatan untuk peta interaktif landing page
 
         foreach (Bidang::semuaModul() as $m) {
             if (! empty($m['route'])) {
@@ -94,6 +95,8 @@ class RingkasanBidang
             if ($kolom) {
                 $perWilayah[$m['bidang'].'/'.$m['slug']] = $baris->countBy('wilayah_id')->all();
             }
+
+            self::isiPeta($peta, $m, $def, $baris, $kolom);
         }
 
         // Modul kehutanan (tabel sendiri)
@@ -109,7 +112,62 @@ class RingkasanBidang
             'wilayah' => $wilayah->map(fn ($w) => ['id' => $w->id, 'nama' => $w->nama])->all(),
             // Jumlah data per kecamatan per modul ("bidang/slug" => [wilayah_id => jumlah])
             'per_wilayah' => $perWilayah,
+            // Indikator terakhir & jumlah rincian per kecamatan (wilayah_id => [...])
+            'peta' => $peta,
         ];
+    }
+
+    /**
+     * Kumpulkan data satu modul per kecamatan untuk peta interaktif:
+     *  - modul rekap  : nilai indikator utama pada periode terakhir kecamatan itu
+     *  - modul daftar : jumlah entri rincian di kecamatan itu
+     *  - profil       : penduduk, jumlah desa/kelurahan, dan luas (bila datanya ada)
+     */
+    private static function isiPeta(array &$peta, array $m, array $def, Collection $baris, ?string $kolom): void
+    {
+        $dasar = [
+            'modul' => $m['slug'], 'bidang' => $m['bidang'], 'nama' => $m['nama'],
+            'icon' => $m['icon'] ?? 'grid', 'bidang_nama' => $m['bidang_nama'],
+        ];
+
+        if ($kolom) {
+            $kunci = $def['ringkasan'] ?? ($def['metrik'][0] ?? array_key_first($def['fields']));
+            if (! $kunci) {
+                return;
+            }
+            $info = ModulData::info($def, $kunci);
+            foreach ($baris->groupBy('wilayah_id') as $wid => $rows) {
+                $akhir = $rows->sortByDesc(fn ($r) => $r->tahun * 100 + $r->{$kolom})->first();
+                $nilai = ModulData::nilai($def, $akhir, $kunci);
+                if ($nilai === null || ! $wid) {
+                    continue;
+                }
+                $peta[$wid]['rekap'][] = $dasar + [
+                    'label' => $info['label'],
+                    'nilai' => $nilai,
+                    'tampil' => ModulData::format($def, $kunci, $nilai),
+                    'satuan' => isset($def['persentase'][$kunci]) ? '' : ($info['satuan'] ?? ''),
+                    'periode' => ModulData::labelPeriode($def, (int) $akhir->tahun, (int) $akhir->{$kolom}),
+                ];
+
+                if ($def['kunci'] === 'rekap-kependudukan') {
+                    $peta[$wid]['profil']['penduduk'] = ModulData::nilai($def, $akhir, 'total_penduduk');
+                } elseif ($def['kunci'] === 'data-desa-kelurahan') {
+                    $peta[$wid]['profil']['desa'] = ModulData::nilai($def, $akhir, 'total_wilayah');
+                    $peta[$wid]['profil']['luas'] = ModulData::nilai($def, $akhir, 'luas_wilayah');
+                }
+            }
+
+            return;
+        }
+
+        if (ModulData::isDaftar($def) && ($field = ModulData::fieldWilayah($def))) {
+            foreach ($baris->countBy(fn ($r) => (int) $r->{$field}) as $wid => $jumlah) {
+                if ($wid) {
+                    $peta[$wid]['daftar'][] = $dasar + ['jumlah' => $jumlah];
+                }
+            }
+        }
     }
 
     /** Satu indikator utama modul pada periode terakhir yang ada datanya. */
@@ -231,6 +289,67 @@ class RingkasanBidang
         return collect($mentah['wilayah'])->map(fn ($w) => ['nama' => $w['nama'], 'jumlah' => $jumlah[$w['id'] ?? 0] ?? 0]);
     }
 
+    /**
+     * Data peta interaktif: bentuk kecamatan (SVG) + data setiap kecamatan yang
+     * boleh dilihat, serta daftar indikator untuk mewarnai peta.
+     */
+    private static function peta(array $mentah, Collection $boleh): array
+    {
+        $berkas = resource_path('data/peta-malang-selatan.json');
+        if (! is_file($berkas)) {
+            return ['kecamatan' => [], 'indikator' => []];
+        }
+        $geo = json_decode(file_get_contents($berkas), true);
+        $bentuk = collect($geo['kecamatan'])->keyBy(fn ($k) => mb_strtolower($k['nama']));
+        $tampil = fn ($r) => isset($boleh[$r['bidang'].'/'.$r['modul']]);
+
+        $kecamatan = collect($mentah['wilayah'])->map(function ($w) use ($mentah, $bentuk, $tampil) {
+            $g = $bentuk[mb_strtolower($w['nama'])] ?? null;
+            if (! $g) {
+                return null;
+            }
+            $d = $mentah['peta'][$w['id']] ?? [];
+            $profil = $d['profil'] ?? [];
+            $penduduk = $profil['penduduk'] ?? null;
+            $luas = $profil['luas'] ?? null;
+
+            return [
+                'id' => $w['id'],
+                'nama' => $w['nama'],
+                'kode' => $g['kode'],
+                'path' => $g['path'],
+                'label' => $g['label'],
+                'profil' => [
+                    'penduduk' => $penduduk,
+                    'desa' => $profil['desa'] ?? null,
+                    'luas' => $luas,
+                    'kepadatan' => $penduduk && $luas ? round($penduduk / $luas) : null,
+                ],
+                'rekap' => collect($d['rekap'] ?? [])->filter($tampil)->map(fn ($r) => $r + [
+                    'href' => route('data.modul', ['bidang' => $r['bidang'], 'modul' => $r['modul']]),
+                ])->values()->all(),
+                'daftar' => collect($d['daftar'] ?? [])->filter($tampil)->map(fn ($r) => $r + [
+                    'href' => route('data.modul', ['bidang' => $r['bidang'], 'modul' => $r['modul'], 'kecamatan' => $w['id']]),
+                ])->values()->all(),
+            ];
+        })->filter()->values();
+
+        // Indikator pewarnaan peta: modul rekap yang punya nilai, urut sesuai struktur bidang
+        $indikator = $kecamatan->flatMap(fn ($k) => $k['rekap'])->unique('modul')
+            ->map(fn ($r) => [
+                'modul' => $r['modul'], 'nama' => $r['nama'], 'label' => $r['label'],
+                'satuan' => $r['satuan'], 'bidang_nama' => $r['bidang_nama'],
+            ])
+            ->values();
+
+        return [
+            'viewBox' => $geo['viewBox'],
+            'sumber' => $geo['sumber'],
+            'kecamatan' => $kecamatan->all(),
+            'indikator' => $indikator->all(),
+        ];
+    }
+
     /** Data landing page: bidang, sorotan indikator, pembaruan terbaru, cakupan wilayah. */
     public static function landing(?User $user = null): array
     {
@@ -253,6 +372,7 @@ class RingkasanBidang
             'sorotan' => $saring($mentah['sorotan'])->take(8),
             'pembaruan' => $saring($mentah['pembaruan'])->take(6),
             'wilayah' => self::cakupanWilayah($mentah, $boleh),
+            'peta' => self::peta($mentah, $boleh),
             'total' => [
                 'bidang' => $bidang->where('khusus', false)->count(),
                 'modul' => $bidang->sum('jumlah_modul'),

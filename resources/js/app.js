@@ -1,5 +1,6 @@
 import './bootstrap';
 import Chart from 'chart.js/auto';
+import { initPeta } from './peta';
 
 /* =========================================================================
    Grafik: gaya seragam untuk semua halaman.
@@ -383,3 +384,6 @@ if (daftarBidang) {
     // Bidang yang sedang dibuka terlihat tanpa perlu menggulir sidebar
     daftarBidang.querySelector('.acc-tree a.active, .acc-overview.active')?.scrollIntoView({ block: 'center' });
 }
+
+// ---- Peta interaktif kecamatan (landing page) ----
+initPeta();

@@ -136,6 +136,9 @@
     </section>
 @endif
 
+{{-- ===== Peta interaktif kecamatan ===== --}}
+@include('partials.peta-wilayah')
+
 {{-- ===== Bidang ===== --}}
 <div class="section-title" id="data-bidang">
     <div>
