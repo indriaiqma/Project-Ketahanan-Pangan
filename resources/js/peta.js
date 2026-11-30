@@ -6,7 +6,7 @@
    Data dari <script id="peta-data"> (lihat partials/peta-wilayah.blade.php).
    ========================================================================= */
 
-const WARNA = ['#d8efe2', '#a6dbbf', '#6cc095', '#2f9e6a', '#14603f'];
+const WARNA = ['#b7d3a8', '#86bf8c', '#56a576', '#33885f', '#1a6447'];
 const KOSONG = 'url(#peta-kosong)';
 const nf = (n, dec = 0) => new Intl.NumberFormat('id-ID', { minimumFractionDigits: dec, maximumFractionDigits: dec }).format(n);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,7 +24,8 @@ export function initPeta() {
     const legenda = akar.querySelector('[data-peta-legenda]');
     const pilihIndikator = document.querySelector('[data-peta-indikator]');
     const paths = [...akar.querySelectorAll('.peta-kec')];
-    const label = (id) => akar.querySelector(`[data-label="${id}"]`);
+    const pin = (id) => akar.querySelector(`.peta-pin[data-label="${id}"]`);
+    const sorot = akar.querySelector('.peta-sorot');
 
     let indikator = pilihIndikator?.value ?? null;
     let aktif = null;
@@ -46,7 +47,6 @@ export function initPeta() {
             const r = nilaiIndikator(k);
             const i = r ? kelas(r.nilai) : null;
             p.style.fill = i === null ? KOSONG : WARNA[i];
-            label(p.dataset.id)?.classList.toggle('gelap', i !== null && i >= 3);
         });
 
         // Legenda
@@ -134,10 +134,26 @@ export function initPeta() {
         `;
     }
 
+    function aturPil() {
+        akar.querySelectorAll('.pin-pil').forEach((g) => {
+            const teks = g.querySelector('.pil-teks');
+            const lebarTeks = teks.getComputedTextLength();
+            const total = 14 + 9 + 8 + lebarTeks + 16;
+            const kiri = -total / 2;
+            g.querySelector('.pil-bg').setAttribute('x', kiri);
+            g.querySelector('.pil-bg').setAttribute('width', total);
+            g.querySelector('.pil-dot').setAttribute('cx', kiri + 14 + 4.5);
+            teks.setAttribute('x', kiri + 14 + 9 + 8);
+        });
+    }
+
     function pilih(id, { gulir = false } = {}) {
         const k = kec.get(String(id));
         if (!k) return;
         aktif = String(id);
+        akar.querySelectorAll('.peta-pin').forEach((g) => g.classList.toggle('aktif', g.dataset.label === aktif));
+        sorot.setAttribute('d', paths.find((x) => x.dataset.id === aktif)?.getAttribute('d') ?? '');
+        pin(aktif)?.parentNode.appendChild(pin(aktif));   // label terpilih di atas label lain
         paths.forEach((p) => p.classList.toggle('aktif', p.dataset.id === aktif));
         akar.classList.add('ada-pilihan');
         // Kecamatan terpilih digambar paling atas agar garis tepinya tidak tertutup
@@ -152,6 +168,8 @@ export function initPeta() {
         akar.classList.remove('ada-pilihan');
         paths.forEach((p) => p.classList.remove('aktif'));
         panel.innerHTML = awalPanel;
+        akar.querySelectorAll('.peta-pin').forEach((g) => g.classList.remove('aktif'));
+        sorot.setAttribute('d', '');
     }
 
     // ---- Event ----
@@ -179,5 +197,12 @@ export function initPeta() {
         if (aktif) renderPanel(kec.get(aktif));
     });
 
+    // Label kapsul juga bisa diklik untuk memilih kecamatan
+    akar.querySelectorAll('.peta-pin').forEach((g) => {
+        g.addEventListener('click', () => pilih(g.dataset.label, { gulir: true }));
+    });
+
+    aturPil();
+    document.fonts?.ready.then(aturPil);
     warnai();
 }

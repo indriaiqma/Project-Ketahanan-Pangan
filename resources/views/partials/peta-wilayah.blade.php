@@ -36,26 +36,84 @@
                 <span class="peta-kompas" aria-hidden="true"><i class="bi bi-arrow-up"></i>U</span>
             </div>
 
-            <svg viewBox="{{ $peta['viewBox'] }}" class="peta-svg" role="group" aria-label="Peta {{ $kec->count() }} kecamatan Malang Selatan">
+            @php
+                // Ruang tambahan untuk dinding 3D & bayangan di bawah peta, serta label di atas
+                [$vx, $vy, $vw, $vh] = array_map('floatval', explode(' ', $peta['viewBox']));
+                $tebal = 22;   // tebal dinding 3D (satuan viewBox)
+            @endphp
+            <svg viewBox="{{ $vx }} {{ $vy - 40 }} {{ $vw }} {{ $vh + 40 + $tebal + 30 }}" class="peta-svg" role="group" aria-label="Peta {{ $kec->count() }} kecamatan Malang Selatan">
                 <defs>
+                    {{-- Bentuk dasar seluruh kecamatan, dipakai ulang untuk dinding, tekstur, dan garis --}}
+                    <g id="peta-siluet">
+                        @foreach ($kec as $k)
+                            <path d="{{ $k['path'] }}" fill-rule="evenodd"/>
+                        @endforeach
+                    </g>
+                    <mask id="peta-topeng" maskUnits="userSpaceOnUse"><use href="#peta-siluet" fill="#fff"/></mask>
+                    <linearGradient id="peta-dinding" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#1f4d3c"/>
+                        <stop offset="1" stop-color="#0a2219"/>
+                    </linearGradient>
                     <pattern id="peta-kosong" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                        <rect width="10" height="10" fill="#eef2ef"/>
-                        <line x1="0" y1="0" x2="0" y2="10" stroke="#d6ded9" stroke-width="4"/>
+                        <rect width="10" height="10" fill="#43574d"/>
+                        <line x1="0" y1="0" x2="0" y2="10" stroke="#53695e" stroke-width="4"/>
                     </pattern>
-                    <filter id="peta-bayang" x="-5%" y="-5%" width="110%" height="115%">
-                        <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#0b3a26" flood-opacity=".18"/>
+                    {{-- Tekstur relief (kesan citra satelit) dari derau + pencahayaan --}}
+                    <filter id="peta-relief" x="0" y="0" width="100%" height="100%">
+                        <feTurbulence type="fractalNoise" baseFrequency=".011" numOctaves="5" seed="7" result="derau"/>
+                        <feDiffuseLighting in="derau" surfaceScale="4.5" lighting-color="#ffffff" result="cahaya">
+                            <feDistantLight azimuth="225" elevation="38"/>
+                        </feDiffuseLighting>
+                    </filter>
+                    <filter id="peta-pendar" x="-10%" y="-10%" width="120%" height="120%">
+                        <feGaussianBlur stdDeviation="2.6" result="kabur"/>
+                        <feMerge><feMergeNode in="kabur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                    <filter id="peta-bayang-lantai" x="-20%" y="-50%" width="140%" height="200%">
+                        <feGaussianBlur stdDeviation="16"/>
                     </filter>
                 </defs>
-                <text x="190" y="612" class="peta-laut" aria-hidden="true">Samudra Hindia</text>
-                <g class="peta-area" filter="url(#peta-bayang)">
+
+                {{-- Bayangan di "lantai" --}}
+                <use href="#peta-siluet" class="peta-lantai" transform="translate(10 {{ $tebal + 18 }})" filter="url(#peta-bayang-lantai)"/>
+                <text x="190" y="{{ $vh + 8 }}" class="peta-laut" aria-hidden="true">Samudra Hindia</text>
+
+                {{-- Dinding 3D: siluet ditumpuk bergeser ke bawah --}}
+                <g class="peta-ekstrusi" aria-hidden="true">
+                    @for ($i = $tebal; $i >= 2; $i -= 2)
+                        <use href="#peta-siluet" y="{{ $i }}" fill="url(#peta-dinding)"/>
+                    @endfor
+                    <use href="#peta-siluet" y="{{ $tebal }}" fill="none" class="peta-tepi-bawah"/>
+                </g>
+
+                {{-- Permukaan: warna indikator per kecamatan (diatur peta.js) --}}
+                <g class="peta-area">
                     @foreach ($kec as $k)
                         <path d="{{ $k['path'] }}" class="peta-kec" data-id="{{ $k['id'] }}" fill-rule="evenodd"
                               tabindex="0" role="button" aria-label="Kecamatan {{ $k['nama'] }}"></path>
                     @endforeach
                 </g>
-                <g class="peta-label" aria-hidden="true">
+
+                {{-- Tekstur relief di atas warna, lalu garis batas yang menyala --}}
+                <g mask="url(#peta-topeng)" class="peta-tekstur" aria-hidden="true">
+                    <rect x="{{ $vx }}" y="{{ $vy }}" width="{{ $vw }}" height="{{ $vh }}" filter="url(#peta-relief)"/>
+                </g>
+                <use href="#peta-siluet" class="peta-batas" filter="url(#peta-pendar)" aria-hidden="true"/>
+                <path class="peta-sorot" d="" filter="url(#peta-pendar)" aria-hidden="true"/>
+
+                {{-- Penanda & label kapsul --}}
+                <g class="peta-pin-grup" aria-hidden="true">
                     @foreach ($kec as $k)
-                        <text x="{{ $k['label'][0] }}" y="{{ $k['label'][1] }}" data-label="{{ $k['id'] }}">{{ $k['nama'] }}</text>
+                        <g class="peta-pin" data-label="{{ $k['id'] }}" transform="translate({{ $k['label'][0] }} {{ $k['label'][1] }})">
+                            <line class="pin-garis" x1="0" y1="-6" x2="0" y2="-24"/>
+                            <circle class="pin-denyut" r="7"/>
+                            <circle class="pin-titik" r="5"/>
+                            <g class="pin-pil" transform="translate(0 -44)">
+                                <rect class="pil-bg" y="-17" height="34" rx="17"/>
+                                <circle class="pil-dot" r="4.5"/>
+                                <text class="pil-teks" y="1">{{ \Illuminate\Support\Str::upper($k['nama']) }}</text>
+                            </g>
+                        </g>
                     @endforeach
                 </g>
             </svg>

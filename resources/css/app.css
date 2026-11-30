@@ -1297,19 +1297,35 @@ a.modul-row:hover .go { transform: translateX(3px); color: var(--brand-600); }
 .peta-pilih span { display: inline-flex; align-items: center; gap: 6px; }
 .peta-pilih .select { height: 40px; }
 .peta-wrap { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr); padding: 0; overflow: hidden; }
-.peta-kanvas { position: relative; padding: 22px 22px 18px; background: radial-gradient(120% 90% at 20% 0%, #f4fbf7 0%, #e9f4ee 55%, #dcece4 100%); border-right: 1px solid var(--line); min-width: 0; }
+.peta-kanvas { position: relative; padding: 22px 22px 18px; background: radial-gradient(90% 70% at 50% 35%, #ffffff 0%, #eef5f8 45%, #dde9ef 100%); border-right: 1px solid var(--line); min-width: 0; }
 .peta-info-atas { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: var(--ink-500); font-weight: 600; }
 .peta-info-atas i { color: var(--brand-600); }
 .peta-kompas { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-sm); font-size: 10px; line-height: 1; color: var(--ink-700); }
 .peta-kompas i { font-size: 12px; color: var(--red); }
 .peta-svg { display: block; width: 100%; height: auto; margin: 6px 0 4px; overflow: visible; }
-.peta-laut { font-size: 15px; font-style: italic; letter-spacing: .32em; fill: #7aa7c4; text-transform: uppercase; }
-.peta-kec { stroke: #fff; stroke-width: 2.2; stroke-linejoin: round; cursor: pointer; transition: fill .35s ease, opacity .2s ease, stroke-width .15s ease; outline: none; }
-.peta-kec:hover, .peta-kec:focus-visible { stroke: var(--brand-900); stroke-width: 3; }
-.peta-wrap.ada-pilihan .peta-kec:not(.aktif) { opacity: .55; }
-.peta-kec.aktif { stroke: var(--brand-900); stroke-width: 4; opacity: 1; }
-.peta-label text { font-size: 15px; font-weight: 700; fill: var(--brand-900); text-anchor: middle; dominant-baseline: middle; pointer-events: none; paint-order: stroke; stroke: rgba(255, 255, 255, .85); stroke-width: 3.5px; stroke-linejoin: round; }
-.peta-label text.gelap { fill: #fff; stroke: rgba(11, 58, 38, .55); }
+.peta-laut { font-size: 15px; font-style: italic; letter-spacing: .32em; fill: #6f97b3; text-transform: uppercase; }
+.peta-lantai { fill: #0b2a1e; opacity: .38; }
+.peta-tepi-bawah { stroke: rgba(103, 232, 249, .35); stroke-width: 1.2; }
+.peta-kec { stroke: none; cursor: pointer; transition: fill .35s ease, filter .2s ease; outline: none; }
+.peta-tekstur { pointer-events: none; mix-blend-mode: multiply; opacity: .5; }
+.peta-batas { fill: none; stroke: #67e8f9; stroke-width: 1.5; stroke-linejoin: round; pointer-events: none; opacity: .9; }
+.peta-sorot { fill: none; stroke: #fde047; stroke-width: 4; stroke-linejoin: round; pointer-events: none; }
+.peta-kec:hover, .peta-kec:focus-visible { filter: brightness(1.18) saturate(1.15); }
+.peta-wrap.ada-pilihan .peta-kec:not(.aktif):not(:hover) { filter: brightness(.82) saturate(.7); }
+.peta-kec.aktif { filter: brightness(1.12) saturate(1.2); }
+.peta-pin { cursor: pointer; }
+.pin-garis { stroke: rgba(255, 255, 255, .75); stroke-width: 1.5; }
+.pin-titik { fill: #e0f7ff; stroke: #22d3ee; stroke-width: 2.5; }
+.pin-denyut { fill: rgba(34, 211, 238, .35); transform-box: fill-box; transform-origin: center; animation: pin-denyut 2.4s ease-out infinite; }
+@keyframes pin-denyut { 0% { transform: scale(.6); opacity: .9; } 80%, 100% { transform: scale(2.6); opacity: 0; } }
+.pil-bg { fill: rgba(16, 32, 44, .9); stroke: rgba(255, 255, 255, .16); stroke-width: 1; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .28)); transition: fill .2s ease; }
+.pil-dot { fill: #38bdf8; filter: drop-shadow(0 0 3px #38bdf8); }
+.pil-teks { fill: #fff; font-size: 16px; font-weight: 700; letter-spacing: .06em; dominant-baseline: middle; }
+.peta-pin:hover .pil-bg { fill: rgba(14, 116, 144, .95); }
+.peta-pin.aktif .pil-bg { fill: #0e7490; stroke: #fde047; stroke-width: 1.5; }
+.peta-pin.aktif .pil-dot { fill: #fde047; filter: drop-shadow(0 0 4px #fde047); }
+.peta-pin.aktif .pin-titik { stroke: #fde047; }
+@media (prefers-reduced-motion: reduce) { .pin-denyut { animation: none; opacity: 0; } }
 .peta-tooltip { position: absolute; z-index: 5; pointer-events: none; min-width: 170px; max-width: 260px; padding: 10px 12px; border-radius: 10px; background: var(--ink-900); color: #fff; box-shadow: var(--shadow-lg); font-size: 12.5px; display: grid; gap: 2px; }
 .peta-tooltip[hidden] { display: none; }
 .peta-tooltip b { font-size: 13.5px; }
@@ -1363,7 +1379,8 @@ a.modul-row:hover .go { transform: translateX(3px); color: var(--brand-600); }
     .peta-wrap { grid-template-columns: 1fr; }
     .peta-kanvas { border-right: 0; border-bottom: 1px solid var(--line); padding: 14px; }
     .peta-panel { max-height: none; }
-    .peta-label text { font-size: 26px; stroke-width: 5px; }
+    .pin-pil { transform: translate(0, -56px) scale(1.4); }
+    .pin-garis { display: none; }
     .peta-laut { font-size: 22px; }
     #peta.section-title { flex-wrap: wrap; }
     .peta-pilih { min-width: 0; width: 100%; flex-basis: 100%; }
