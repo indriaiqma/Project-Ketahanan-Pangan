@@ -318,6 +318,7 @@ class RingkasanBidang
                 'nama' => $w['nama'],
                 'kode' => $g['kode'],
                 'path' => $g['path'],
+                'hit' => $g['hit'] ?? $g['path'],   // bentuk sederhana untuk deteksi kursor
                 'label' => $g['label'],
                 'profil' => [
                     'penduduk' => $penduduk,

@@ -57,12 +57,32 @@
                         </g>
                         <use href="#peta-siluet" class="peta-kilau" fill="url(#peta-kilau)" aria-hidden="true"/>
                         <use href="#peta-siluet" class="peta-batas" aria-hidden="true"/>
+                        {{-- Deteksi kursor: bentuk sederhana & transparan (jauh lebih ringan dari batas detail) --}}
+                        @php
+                            [$sx, $sy, $sw, $sh] = array_map('floatval', explode(' ', $viewBox));
+                        @endphp
+                        <g aria-hidden="true">
+                            <circle class="peta-sudut" cx="{{ $sx }}" cy="{{ $sy }}" r="1"/>
+                            <circle class="peta-sudut" cx="{{ $sx + $sw }}" cy="{{ $sy }}" r="1"/>
+                            <circle class="peta-sudut" cx="{{ $sx + $sw }}" cy="{{ $sy + $sh }}" r="1"/>
+                            <circle class="peta-sudut" cx="{{ $sx }}" cy="{{ $sy + $sh }}" r="1"/>
+                        </g>
+                        <g class="peta-hit" aria-hidden="true">
+                            @foreach ($kec as $k)
+                                <path d="{{ $k['hit'] }}" data-hit="{{ $k['id'] }}" fill-rule="evenodd"/>
+                            @endforeach
+                        </g>
                         <g aria-hidden="true">
                             @foreach ($kec as $k)
                                 <circle class="peta-jangkar" data-jangkar="{{ $k['id'] }}" cx="{{ $k['label'][0] }}" cy="{{ $k['label'][1] }}" r="2"/>
                             @endforeach
                         </g>
                     </svg>
+
+                    {{-- Lapisan redup (saat ada pilihan) & sorot (saat kursor lewat): terpisah agar
+                         peta tidak digambar ulang; hanya opacity/bentuk kecil yang berubah --}}
+                    <svg class="peta-redup" viewBox="{{ $viewBox }}" aria-hidden="true"><use href="#peta-siluet"/></svg>
+                    <svg class="peta-hover" viewBox="{{ $viewBox }}" aria-hidden="true"><path d=""/></svg>
 
                     {{-- Kecamatan terpilih: balok yang terangkat (bentuk diisi peta.js) --}}
                     @for ($i = 1; $i <= $lapisAngkat; $i++)
@@ -138,7 +158,7 @@
     @php
         // Data untuk peta.js; bentuk wilayah (path) sudah ada di SVG sehingga tidak dikirim ulang
         $petaJs = [
-            'kecamatan' => $kec->map(fn ($k) => \Illuminate\Support\Arr::except($k, ['path', 'label']))->values(),
+            'kecamatan' => $kec->map(fn ($k) => \Illuminate\Support\Arr::except($k, ['path', 'hit', 'label']))->values(),
             'indikator' => $peta['indikator'],
         ];
     @endphp

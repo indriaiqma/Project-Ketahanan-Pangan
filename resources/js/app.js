@@ -387,3 +387,9 @@ if (daftarBidang) {
 
 // ---- Peta interaktif kecamatan (landing page) ----
 initPeta();
+
+// ---- Hemat: jeda animasi latar hero saat hero tidak terlihat di layar ----
+const heroLanding = document.querySelector('.landing-hero');
+if (heroLanding && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => heroLanding.classList.toggle('diam', !e.isIntersecting)).observe(heroLanding);
+}

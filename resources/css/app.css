@@ -1341,19 +1341,25 @@ a.modul-row:hover .go { transform: translateX(3px); color: var(--brand-600); }
 .peta-svg { transform: translateZ(0); }
 
 /* Permukaan */
-.peta-kec { stroke: rgba(4, 40, 26, .45); stroke-width: 1.1; cursor: pointer; outline: none; transition: fill .45s ease, filter .25s ease; }
-.peta-kec.sorot, .peta-kec:focus-visible { filter: brightness(1.22); }
-.peta-hero.ada-pilihan .peta-kec:not(.aktif):not(.sorot) { filter: brightness(.7) saturate(.7); }
-.peta-kec.aktif { filter: brightness(.35); }
-.peta-kilau { pointer-events: none; mix-blend-mode: soft-light; }
+.peta-kec { stroke: rgba(4, 40, 26, .45); stroke-width: 1.1; outline: none; transition: fill .45s ease; pointer-events: none; }
+.peta-hit path { fill: #000; fill-opacity: 0; }
+.peta-3d, .peta-3d * { pointer-events: none; }
+.peta-sudut { fill: transparent; }
+.peta-kilau, .peta-batas, .peta-jangkar { pointer-events: none; }
+.peta-kilau { pointer-events: none; opacity: .55; }
+.peta-redup { transform: translateZ(1px); pointer-events: none; opacity: 0; transition: opacity .3s ease; will-change: opacity; }
+.peta-redup use { fill: #04261a; }
+.peta-hero.ada-pilihan .peta-redup { opacity: .38; }
+.peta-hover { transform: translateZ(2px); pointer-events: none; }
+.peta-hover path { fill: rgba(255, 255, 255, .16); stroke: #fff; stroke-width: 2.2; stroke-linejoin: round; }
 .peta-batas { fill: none; stroke: rgba(220, 252, 231, .75); stroke-width: 1.3; stroke-linejoin: round; pointer-events: none; }
 .peta-jangkar { fill: transparent; pointer-events: none; }
 
 /* Kecamatan terpilih terangkat */
 .peta-angkat { transform: translateZ(var(--z)); pointer-events: none; }
 .peta-angkat-dinding path { fill: #14533d; stroke: #14533d; stroke-width: 2; }
-.angkat-isi { filter: brightness(1.12); transition: fill .45s ease; }
-.angkat-kilau { mix-blend-mode: soft-light; }
+.angkat-isi { transition: fill .45s ease; }
+.angkat-kilau { opacity: .55; }
 .angkat-garis { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linejoin: round; }
 
 /* Label (HTML, tetap tegak) */
@@ -1382,7 +1388,7 @@ a.modul-row:hover .go { transform: translateX(3px); color: var(--brand-600); }
 .peta-kompas b { font-size: 10.5px; color: #fff; }
 
 /* Tooltip */
-.peta-tooltip { position: absolute; z-index: 5; pointer-events: none; min-width: 180px; max-width: 260px; padding: 10px 12px; border-radius: 12px; background: #fff; color: var(--ink-700); box-shadow: 0 16px 34px rgba(0, 0, 0, .3); font-size: 12.5px; display: grid; gap: 2px; }
+.peta-tooltip { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; will-change: transform; min-width: 180px; max-width: 260px; padding: 10px 12px; border-radius: 12px; background: #fff; color: var(--ink-700); box-shadow: 0 16px 34px rgba(0, 0, 0, .3); font-size: 12.5px; display: grid; gap: 2px; }
 .peta-tooltip[hidden] { display: none; }
 .peta-tooltip b { font-size: 13.5px; color: var(--ink-900); }
 .peta-tooltip strong { color: var(--brand-600); }
@@ -1459,3 +1465,7 @@ a.modul-row:hover .go { transform: translateX(3px); color: var(--brand-600); }
 @media (prefers-reduced-motion: reduce) {
     .peta-3d, .peta-pil { transition: none; }
 }
+
+/* Hemat: cahaya blur di latar hero dirender sekali sebagai lapisan GPU & dijeda saat tidak terlihat */
+.landing-hero .blob { will-change: transform; }
+.landing-hero.diam .blob, .landing-hero.diam .grad-text { animation-play-state: paused; }

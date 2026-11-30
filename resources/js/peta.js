@@ -104,26 +104,51 @@ export function initPeta() {
         });
     }
 
-    // ---- Tooltip ----
-    function tampilTooltip(id, e) {
+    // ---- Tooltip & sorotan (ringan) ----
+    // Isi tooltip dibangun ulang hanya saat kecamatan berganti; saat kursor bergerak
+    // hanya posisi yang diperbarui (transform, sekali per frame) tanpa membaca tata letak.
+    const sorotPath = akar.querySelector('.peta-hover path');
+    let hoverId = null, ukuranTip = { w: 0, h: 0 }, kotakPanggung = null, posisiTertunda = null;
+
+    function isiTooltip(id) {
         const k = kec.get(String(id));
         const r = nilaiIndikator(k);
         tooltip.innerHTML = `<b>${esc(k.nama)}</b>${r ? `<span>${esc(r.label)}: <strong>${esc(r.tampil)}</strong> ${esc(r.satuan)}</span><small>${esc(r.periode)}</small>` : '<span>Belum ada data indikator ini</span>'}`;
         tooltip.hidden = false;
-        const kotak = panggung.getBoundingClientRect();
-        let x, y;
-        if (e && 'clientX' in e) { x = e.clientX - kotak.left; y = e.clientY - kotak.top; }
-        else { const b = jangkar.get(String(id)).getBoundingClientRect(); x = b.left - kotak.left; y = b.top - kotak.top - 30; }
-        const lebar = tooltip.offsetWidth;
-        tooltip.style.left = `${Math.min(Math.max(8, x - lebar / 2), kotak.width - lebar - 8)}px`;
-        tooltip.style.top = `${Math.max(8, y - tooltip.offsetHeight - 18)}px`;
+        ukuranTip = { w: tooltip.offsetWidth, h: tooltip.offsetHeight };
     }
-    const sembunyikanTooltip = () => { tooltip.hidden = true; };
 
-    function sorot(id, nyala) {
-        pathDari(id)?.classList.toggle('sorot', nyala);
-        pil.get(String(id))?.classList.toggle('sorot', nyala);
+    function geserTooltip(x, y) {
+        posisiTertunda = [x, y];
+        if (geserTooltip.antre) return;
+        geserTooltip.antre = requestAnimationFrame(() => {
+            geserTooltip.antre = 0;
+            if (!posisiTertunda || !kotakPanggung) return;
+            const [px, py] = posisiTertunda;
+            const kiri = Math.min(Math.max(8, px - ukuranTip.w / 2), kotakPanggung.width - ukuranTip.w - 8);
+            const atas = Math.max(8, py - ukuranTip.h - 18);
+            tooltip.style.transform = `translate3d(${Math.round(kiri)}px, ${Math.round(atas)}px, 0)`;
+        });
     }
+
+    function hover(id, e) {
+        if (!kotakPanggung) kotakPanggung = panggung.getBoundingClientRect();
+        if (id !== hoverId) {
+            if (hoverId) pil.get(hoverId)?.classList.remove('sorot');
+            hoverId = id;
+            if (!id) { tooltip.hidden = true; sorotPath.setAttribute('d', ''); return; }
+            sorotPath.setAttribute('d', id === aktif ? '' : pathDari(id).getAttribute('d'));
+            pil.get(id)?.classList.add('sorot');
+            isiTooltip(id);
+        }
+        if (!id) return;
+        if (e && 'clientX' in e) geserTooltip(e.clientX - kotakPanggung.left, e.clientY - kotakPanggung.top);
+        else {
+            const b = jangkar.get(id).getBoundingClientRect();
+            geserTooltip(b.left - kotakPanggung.left, b.top - kotakPanggung.top - 30);
+        }
+    }
+    const lepas = () => hover(null);
 
     // ---- Panel data kecamatan ----
     function renderPanel(k) {
@@ -179,7 +204,7 @@ export function initPeta() {
         if (!k) return;
         aktif = String(id);
         const p = pathDari(aktif);
-        paths.forEach((x) => x.classList.toggle('aktif', x === p));
+        sorotPath.setAttribute('d', '');
         pil.forEach((el, kunci) => el.classList.toggle('aktif', kunci === aktif));
         // Bentuk kecamatan terpilih disalin ke lapisan "terangkat"
         angkatPaths.forEach((a) => a.setAttribute('d', p.getAttribute('d')));
@@ -192,31 +217,97 @@ export function initPeta() {
     function tutup() {
         aktif = null;
         akar.classList.remove('ada-pilihan');
-        paths.forEach((p) => p.classList.remove('aktif'));
         pil.forEach((el) => el.classList.remove('aktif'));
         angkatPaths.forEach((a) => a.setAttribute('d', ''));
         panel.innerHTML = awalPanel;
     }
 
     // ---- Event ----
-    paths.forEach((p) => {
-        const id = p.dataset.id;
-        p.addEventListener('pointermove', (e) => tampilTooltip(id, e));
-        p.addEventListener('pointerenter', () => sorot(id, true));
-        p.addEventListener('pointerleave', () => { sembunyikanTooltip(); sorot(id, false); });
-        p.addEventListener('focus', () => { tampilTooltip(id); sorot(id, true); });
-        p.addEventListener('blur', () => { sembunyikanTooltip(); sorot(id, false); });
-        p.addEventListener('click', () => pilih(id, { gulir: true }));
-        p.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pilih(id, { gulir: true }); }
-            if (e.key === 'Escape') tutup();
+    const svgPeta = akar.querySelector('.peta-svg');
+    const idDari = (t) => { const el = t?.closest?.('[data-hit], .peta-kec'); return el ? (el.dataset.hit ?? el.dataset.id) : null; };
+
+    // Deteksi kursor manual: peta 3D tidak menerima event kursor (hit-test 3D di
+    // browser mahal). Posisi kursor di panggung datar dipetakan ke koordinat peta
+    // dengan homografi dari 4 sudut peta, lalu dicek dengan isPointInPath.
+    const sudut = [...akar.querySelectorAll('.peta-sudut')];
+    const [vbX, vbY, vbW, vbH] = svgPeta.getAttribute('viewBox').split(/\s+/).map(Number);
+    const bentukHit = [...akar.querySelectorAll('[data-hit]')].map((el) => ({ id: el.dataset.hit, p: new Path2D(el.getAttribute('d')) }));
+    const ctxHit = document.createElement('canvas').getContext('2d');
+    let H = null;   // matriks layar(panggung) -> peta
+
+    function hitungHomografi() {
+        const dasar = panggung.getBoundingClientRect();
+        const src = sudut.map((c) => { const r = c.getBoundingClientRect(); return [r.left + r.width / 2 - dasar.left, r.top + r.height / 2 - dasar.top]; });
+        const dst = [[vbX, vbY], [vbX + vbW, vbY], [vbX + vbW, vbY + vbH], [vbX, vbY + vbH]];
+        // Selesaikan 8 persamaan linear untuk h0..h7 (h8 = 1)
+        const A = [], bb = [];
+        src.forEach(([x, y], i) => {
+            const [u, v] = dst[i];
+            A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); bb.push(u);
+            A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); bb.push(v);
         });
+        for (let c = 0; c < 8; c++) {
+            let m = c;
+            for (let r2 = c + 1; r2 < 8; r2++) if (Math.abs(A[r2][c]) > Math.abs(A[m][c])) m = r2;
+            [A[c], A[m]] = [A[m], A[c]]; [bb[c], bb[m]] = [bb[m], bb[c]];
+            if (Math.abs(A[c][c]) < 1e-9) { H = null; return; }
+            for (let r2 = 0; r2 < 8; r2++) {
+                if (r2 === c) continue;
+                const f = A[r2][c] / A[c][c];
+                for (let k = c; k < 8; k++) A[r2][k] -= f * A[c][k];
+                bb[r2] -= f * bb[c];
+            }
+        }
+        H = bb.map((v, i) => v / A[i][i]);
+    }
+
+    function idDiTitik(x, y) {
+        if (!H) return null;
+        const w = H[6] * x + H[7] * y + 1;
+        const u = (H[0] * x + H[1] * y + H[2]) / w;
+        const v = (H[3] * x + H[4] * y + H[5]) / w;
+        if (u < vbX || v < vbY || u > vbX + vbW || v > vbY + vbH) return null;
+        return bentukHit.find((b) => ctxHit.isPointInPath(b.p, u, v, 'evenodd'))?.id ?? null;
+    }
+
+    let antreGerak = 0, gerakTerakhir = null;
+    // Hitung ulang matriks setiap kursor masuk: posisi peta bisa berubah (animasi miring, ukuran layar)
+    panggung.addEventListener('pointerenter', () => { hitungHomografi(); kotakPanggung = null; }, { passive: true });
+    panggung.addEventListener('pointermove', (e) => {
+        if (e.target.closest('[data-pil]')) return;   // label menangani dirinya sendiri
+        gerakTerakhir = e;
+        if (antreGerak) return;
+        antreGerak = requestAnimationFrame(() => {
+            antreGerak = 0;
+            const ev = gerakTerakhir;
+            if (!kotakPanggung) kotakPanggung = panggung.getBoundingClientRect();
+            const id = idDiTitik(ev.clientX - kotakPanggung.left, ev.clientY - kotakPanggung.top);
+            panggung.style.cursor = id ? 'pointer' : '';
+            hover(id, ev);
+        });
+    }, { passive: true });
+    panggung.addEventListener('pointerleave', () => { kotakPanggung = null; panggung.style.cursor = ''; lepas(); }, { passive: true });
+    panggung.addEventListener('click', (e) => {
+        if (e.target.closest('[data-pil]')) return;
+        hitungHomografi();
+        const d = panggung.getBoundingClientRect();
+        const id = idDiTitik(e.clientX - d.left, e.clientY - d.top);
+        if (id) pilih(id, { gulir: true });
     });
+    svgPeta.addEventListener('focusin', (e) => hover(idDari(e.target)));
+    svgPeta.addEventListener('focusout', lepas);
+    svgPeta.addEventListener('keydown', (e) => {
+        const id = idDari(e.target);
+        if (id && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pilih(id, { gulir: true }); }
+        if (e.key === 'Escape') tutup();
+    });
+    // Saat halaman digulir, tooltip disembunyikan (posisi peta berubah)
+    window.addEventListener('scroll', () => { kotakPanggung = null; if (hoverId) lepas(); }, { passive: true });
 
     pil.forEach((el, id) => {
         el.addEventListener('click', () => pilih(id, { gulir: true }));
-        el.addEventListener('pointerenter', (e) => { sorot(id, true); tampilTooltip(id, e); });
-        el.addEventListener('pointerleave', () => { sorot(id, false); sembunyikanTooltip(); });
+        el.addEventListener('pointerenter', (e) => hover(id, e), { passive: true });
+        el.addEventListener('pointerleave', lepas, { passive: true });
     });
 
     panel.addEventListener('click', (e) => {
@@ -232,12 +323,13 @@ export function initPeta() {
     });
 
     // Label diposisikan ulang saat ukuran berubah atau animasi kemiringan selesai
-    new ResizeObserver(posisikanLabel).observe(panggung);
-    akar.querySelector('[data-peta-3d]').addEventListener('transitionend', posisikanLabel);
-    document.fonts?.ready.then(posisikanLabel);
-    window.addEventListener('load', posisikanLabel);
+    const tataUlang = () => { posisikanLabel(); hitungHomografi(); kotakPanggung = null; };
+    new ResizeObserver(tataUlang).observe(panggung);
+    akar.querySelector('[data-peta-3d]').addEventListener('transitionend', tataUlang);
+    document.fonts?.ready.then(tataUlang);
+    window.addEventListener('load', tataUlang);
 
     warnai();
-    posisikanLabel();
+    tataUlang();
     panggung.classList.add('siap');
 }
