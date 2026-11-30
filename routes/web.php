@@ -44,6 +44,21 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:daftar')
         ->name('daftar.simpan');
 
+    // Verifikasi email pendaftar dengan kode OTP
+    Route::get('/daftar/verifikasi', [PendaftaranController::class, 'formVerifikasi'])
+        ->name('daftar.verifikasi');
+
+    Route::post('/daftar/verifikasi', [PendaftaranController::class, 'verifikasi'])
+        ->middleware('throttle:otp')
+        ->name('daftar.verifikasi.cek');
+
+    Route::post('/daftar/verifikasi/kirim-ulang', [PendaftaranController::class, 'kirimUlang'])
+        ->middleware('throttle:otp')
+        ->name('daftar.verifikasi.ulang');
+
+    Route::post('/daftar/verifikasi/batal', [PendaftaranController::class, 'batal'])
+        ->name('daftar.verifikasi.batal');
+
     Route::get('/lupa-password', [LupaPasswordController::class, 'form'])
         ->name('password.request');
 

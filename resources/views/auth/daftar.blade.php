@@ -8,8 +8,11 @@
     <p>Ajukan akun Petugas untuk mengelola data sub bidang tugas Anda, atau akun Administrator untuk pengelolaan penuh sistem.</p>
     <ul>
         <li><i class="bi bi-1-circle-fill"></i> <span><b>Pilih jenis akun</b> dan isi data diri Anda</span></li>
-        <li><i class="bi bi-2-circle-fill"></i> <span><b>Administrator terdaftar memeriksa</b> dan menyetujui pendaftaran</span></li>
-        <li><i class="bi bi-3-circle-fill"></i> <span><b>Masuk</b> dengan email dan password yang Anda buat</span></li>
+        @if ($pakaiOtp)
+            <li><i class="bi bi-2-circle-fill"></i> <span><b>Verifikasi email</b> dengan kode OTP yang dikirim ke Gmail Anda</span></li>
+        @endif
+        <li><i class="bi bi-{{ $pakaiOtp ? 3 : 2 }}-circle-fill"></i> <span><b>Administrator terdaftar memeriksa</b> dan menyetujui pendaftaran</span></li>
+        <li><i class="bi bi-{{ $pakaiOtp ? 4 : 3 }}-circle-fill"></i> <span><b>Masuk</b> dengan email dan password yang Anda buat</span></li>
     </ul>
 @endsection
 
@@ -17,7 +20,7 @@
     <a href="{{ route('login') }}" class="back top"><i class="bi bi-arrow-left"></i> Kembali ke halaman masuk</a>
 
     <h2>Daftar Akun</h2>
-    <p class="sub">Akun baru dapat digunakan setelah <b>disetujui oleh Administrator yang sudah terdaftar</b>.</p>
+    <p class="sub">Akun baru dapat digunakan setelah <b>disetujui oleh Administrator yang sudah terdaftar</b>.@if ($pakaiOtp) Kode verifikasi akan dikirim ke email Anda.@endif</p>
 
     @if ($errors->any())
         <div class="alert alert-error" role="alert" style="margin-bottom:18px">
@@ -149,7 +152,11 @@
             Saya menyatakan data di atas benar dan akan menggunakan akun ini hanya untuk keperluan tugas di Bakorwil III Malang.
         </label>
 
-        <button type="submit" class="btn btn-primary btn-block" data-loading="Mengirim…"><i class="bi bi-send-check"></i> Kirim Pendaftaran</button>
+        @if ($pakaiOtp)
+            <button type="submit" class="btn btn-primary btn-block" data-loading="Mengirim kode…"><i class="bi bi-envelope-check"></i> Lanjut: Verifikasi Email</button>
+        @else
+            <button type="submit" class="btn btn-primary btn-block" data-loading="Mengirim…"><i class="bi bi-send-check"></i> Kirim Pendaftaran</button>
+        @endif
     </form>
 
     <p class="auth-alt">Sudah punya akun? <a href="{{ route('login') }}">Masuk di sini</a></p>

@@ -1279,3 +1279,15 @@ a.modul-row:hover .go { transform: translateX(3px); color: var(--brand-600); }
 .tindakan-list em { font-style: normal; font-weight: 700; font-size: 15px; min-width: 30px; height: 26px; padding: 0 8px; border-radius: 999px; display: inline-grid; place-items: center; background: var(--line-soft, #eef2ef); color: var(--ink-500); }
 .tindakan-list li.ada i { background: var(--amber-50); color: #a5680a; }
 .tindakan-list li.ada em { background: #f5a524; color: #3d2805; }
+
+/* ===== Verifikasi email pendaftaran (OTP) ===== */
+.back-form { margin: 0; }
+.back-form .back { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }
+.otp-ikon { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: var(--brand-50, #eaf6ef); color: var(--brand-600); font-size: 26px; margin-bottom: 16px; }
+.otp-input { height: 62px; text-align: center; font-size: 30px; font-weight: 700; letter-spacing: .55em; padding-left: .55em; font-variant-numeric: tabular-nums; font-family: 'Cascadia Mono', Consolas, monospace; }
+.otp-input::placeholder { color: var(--ink-300, #b9c4bd); letter-spacing: .4em; }
+.otp-ulang { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-top: 20px; font-size: 13.5px; color: var(--ink-500); text-align: center; }
+.otp-ulang form { display: inline; margin: 0; }
+.link-btn { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--brand-600); cursor: pointer; }
+.link-btn:hover { text-decoration: underline; }
+.link-btn:disabled { color: var(--ink-400); cursor: not-allowed; text-decoration: none; }
