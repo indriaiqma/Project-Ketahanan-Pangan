@@ -18,22 +18,7 @@
     @endphp
 
     <div class="peta-hero" id="peta" data-peta>
-        <div class="peta-kepala">
-            <span class="peta-judul"><i class="bi bi-map"></i> Peta Malang Selatan</span>
-            @if (count($peta['indikator']))
-                <label class="peta-pilih">
-                    <span class="visually-hidden">Warnai peta menurut</span>
-                    <i class="bi bi-palette2" aria-hidden="true"></i>
-                    <select data-peta-indikator aria-label="Warnai peta menurut indikator">
-                        @foreach ($peta['indikator'] as $i)
-                            <option value="{{ $i['modul'] }}">{{ $i['label'] }} · {{ $i['nama'] }}</option>
-                        @endforeach
-                    </select>
-                    <i class="bi bi-chevron-down" aria-hidden="true"></i>
-                </label>
-            @endif
-        </div>
-
+      <div class="peta-kanan">
         <div class="peta-panggung" data-peta-panggung>
             <div class="peta-ruang">
                 <div class="peta-3d" data-peta-3d>
@@ -103,6 +88,25 @@
             <div class="peta-tooltip" data-peta-tooltip hidden></div>
             <span class="peta-kompas" aria-hidden="true"><i class="bi bi-caret-up-fill"></i><b>U</b></span>
         </div>
+      </div>
+
+      {{-- Kolom kiri: legenda + kartu data --}}
+      <div class="peta-kiri">
+        <div class="peta-kepala">
+            <span class="peta-judul"><i class="bi bi-map"></i> Peta Malang Selatan</span>
+            @if (count($peta['indikator']))
+                <label class="peta-pilih">
+                    <span class="visually-hidden">Warnai peta menurut</span>
+                    <i class="bi bi-palette2" aria-hidden="true"></i>
+                    <select data-peta-indikator aria-label="Warnai peta menurut indikator">
+                        @foreach ($peta['indikator'] as $i)
+                            <option value="{{ $i['modul'] }}">{{ $i['label'] }} · {{ $i['nama'] }}</option>
+                        @endforeach
+                    </select>
+                    <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                </label>
+            @endif
+        </div>
 
         <div class="peta-legenda" data-peta-legenda></div>
 
@@ -128,6 +132,7 @@
             </div>
         </div>
         <p class="peta-sumber">Batas wilayah: Kemendagri via batas-admin.geoit.dev · Data: hasil input Admin &amp; Petugas SIKP</p>
+      </div>
     </div>
 
     @php

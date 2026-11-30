@@ -1293,12 +1293,24 @@ a.modul-row:hover .go { transform: translateX(3px); color: var(--brand-600); }
 .link-btn:disabled { color: var(--ink-400); cursor: not-allowed; text-decoration: none; }
 
 /* ===== Peta interaktif 3D kecamatan (hero landing page) ===== */
-.hero-inner:has(.hero-peta) { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 40px; align-items: start; }
-.hero-inner:has(.hero-peta) .hero-copy { padding-top: 96px; }
-.landing-hero:has(.hero-peta) { padding-bottom: 120px; }
-.landing-hero:has(.hero-peta) .scroll-cue { display: none; }
-.hero-visual.hero-peta { min-height: 0; display: block; }
-.peta-hero { position: relative; display: grid; gap: 10px; color: #e7f7ee; }
+.hero-inner.hero-inner-peta { display: block; }
+.landing-hero:has(.hero-inner-peta) { padding: 118px 0 96px; }
+.landing-hero:has(.hero-inner-peta) .scroll-cue { display: none; }
+/* Kiri: kartu data · Kanan: peta 3D */
+.peta-hero {
+    position: relative; display: grid; color: #e7f7ee; align-items: start;
+    grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); grid-template-areas: "kiri kanan"; gap: 28px 44px;
+}
+.peta-kanan { grid-area: kanan; display: grid; gap: 4px; min-width: 0; }
+.peta-kiri { grid-area: kiri; display: grid; gap: 14px; min-width: 0; padding-top: 10px; }
+.peta-kiri .peta-kepala { flex-direction: column; align-items: flex-start; gap: 10px; }
+.peta-kiri .peta-judul { font-size: 22px; font-weight: 800; letter-spacing: -.01em; text-transform: none; color: #fff; }
+.peta-kiri .peta-judul i { color: #86efac; }
+.peta-kiri .peta-pilih { width: 100%; }
+.peta-kiri .peta-pilih { min-width: 0; }
+.peta-kiri .peta-pilih select { max-width: none; flex: 1; min-width: 0; width: 100%; }
+.peta-kiri > * { min-width: 0; max-width: 100%; }
+.pp-kepala > div { min-width: 0; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Kepala: judul + pilihan indikator */
@@ -1407,7 +1419,7 @@ a.modul-row:hover .go { transform: translateX(3px); color: var(--brand-600); }
 .pp-daftar-kec { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .pp-daftar-kec button { padding: 6px 11px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .06); color: #ecfdf5; font: 600 12px var(--font); cursor: pointer; transition: background .15s, border-color .15s; }
 .pp-daftar-kec button:hover { background: rgba(255, 255, 255, .16); border-color: rgba(187, 247, 208, .6); }
-.pp-isi { margin-top: 12px; max-height: 236px; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .25) transparent; }
+.pp-isi { margin-top: 12px; max-height: 320px; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .25) transparent; }
 .pp-grup + .pp-grup { margin-top: 10px; }
 .pp-grup h4 { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #86efac; margin: 0 0 4px; }
 .pp-grup ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
@@ -1429,8 +1441,9 @@ a.modul-row:hover .go { transform: translateX(3px); color: var(--brand-600); }
 .peta-sumber { margin: 0; font-size: 10.5px; color: rgba(209, 250, 229, .5); }
 
 @media (max-width: 1100px) {
-    .hero-inner:has(.hero-peta) { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-    .hero-inner:has(.hero-peta) .hero-copy { padding-top: 0; }
+    .peta-hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "kanan" "kiri"; }
+    .peta-kiri { padding-top: 0; }
+    .landing-hero:has(.hero-inner-peta) { padding: 96px 0 80px; }
 }
 @media (max-width: 640px) {
     .peta-ruang { perspective: 900px; padding: 30px 0 0; }
@@ -1441,6 +1454,7 @@ a.modul-row:hover .go { transform: translateX(3px); color: var(--brand-600); }
     .pil-dot { width: 5px; height: 5px; }
     .pp-profil { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .peta-pilih select { max-width: 220px; }
+    .pp-petunjuk { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
     .peta-3d, .peta-pil { transition: none; }

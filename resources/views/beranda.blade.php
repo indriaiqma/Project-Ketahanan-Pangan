@@ -21,37 +21,12 @@
         <span class="hero-grid"></span>
     </div>
 
-    <div class="container hero-inner">
-        <div class="hero-copy">
-            <span class="hero-chip">
-                <span class="pulse"></span>
-                @if ($total['terakhir'])
-                    Data diperbarui {{ $total['terakhir']->translatedFormat('d F Y, H:i') }} WIB
-                @else
-                    Portal data Bakorwil III Malang
-                @endif
-            </span>
+    <div class="container hero-inner hero-inner-peta">
+        {{-- Judul halaman tetap ada untuk mesin pencari & pembaca layar --}}
+        <h1 class="visually-hidden">Portal Data Pembangunan Malang Selatan, Bakorwil III Malang</h1>
 
-            <h1>Portal Data Pembangunan <span class="grad-text">Malang Selatan</span></h1>
-            <p>Hasil pendataan {{ $total['bidang'] }} bidang Bakorwil III Malang, mulai dari pemerintahan, ekonomi, dan kemasyarakatan hingga sarana prasarana. Data diinput langsung oleh petugas setiap bidang dan terbuka untuk umum.</p>
-
-            <div class="hero-actions">
-                <a href="{{ route('data.index') }}" class="btn btn-light btn-lg"><i class="bi bi-grid-1x2"></i> Lihat Data Bidang</a>
-                <a href="#sorotan" class="btn btn-glass btn-lg">Sorotan Data <i class="bi bi-arrow-down"></i></a>
-            </div>
-
-            <div class="hero-trust">
-                <div><b data-count-to="{{ $total['bidang'] }}">{{ $total['bidang'] }}</b><span>bidang</span></div>
-                <div><b data-count-to="{{ $total['modul'] }}">{{ $total['modul'] }}</b><span>modul data</span></div>
-                <div><b data-count-to="{{ $total['data'] }}">{{ angka($total['data'], 0) }}</b><span>data diinput</span></div>
-                <div><b data-count-to="{{ $wilayah->count() }}">{{ $wilayah->count() }}</b><span>kecamatan</span></div>
-            </div>
-        </div>
-
-        {{-- Peta interaktif 3D kecamatan Malang Selatan --}}
-        <div class="hero-visual hero-peta">
-            @include('partials.peta-wilayah')
-        </div>
+        {{-- Peta interaktif 3D (kanan) dan kartu data kecamatan (kiri) --}}
+        @include('partials.peta-wilayah')
     </div>
 
     <a href="#ringkasan" class="scroll-cue" aria-label="Gulir ke ringkasan"><span></span></a>
